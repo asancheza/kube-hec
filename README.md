@@ -165,11 +165,23 @@ This is not complete at-rest redaction or a complete sensitive-data policy.
 
 ## Website and interface
 
-There is currently **no project landing page, Linear-style frontend or local
-web dashboard**. kube-hec is a headless command-line agent. Its HTTP endpoints
-serve health status (`/healthz`) and Prometheus metrics (`/metrics`), not an
-interactive application. The CLI, README and recorded benchmark files are the
-current project interface; no website has been deployed.
+The [project website](https://asancheza.github.io/kube-hec/) is a static,
+Linear-inspired landing page in [`docs/index.html`](docs/index.html). It includes
+light/dark mode, architecture, recorded CPU/RSS/delivery comparisons, copyable
+build/configuration commands and explicit adoption limits. CSS, JavaScript and
+the SVG mark are local assets: no build system, CDNs, analytics or runtime
+dependencies are required. The page works without JavaScript; theme controls,
+metric switching and clipboard buttons progressively enhance it.
+
+GitHub Pages publishes `main` / `/docs`; `.nojekyll` keeps the assets static.
+To preview locally, run `python3 -m http.server 8080 --directory docs` and open
+`http://localhost:8080`. Run `python3 tests/site.py` for structural and benchmark
+consistency checks.
+
+This is a project website, **not a local agent dashboard**. kube-hec remains a
+headless command-line agent. Its HTTP endpoints serve health status (`/healthz`)
+and Prometheus metrics (`/metrics`), not an interactive application. The website
+does not connect to clusters, read credentials or perform logging operations.
 
 ## Build and run
 
