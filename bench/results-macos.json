@@ -1,0 +1,75 @@
+{
+  "platform": "darwin",
+  "fluent_bit": "Fluent Bit v5.2.0\nGit commit:",
+  "message_padding_bytes": 256,
+  "sample_payload_parity": true,
+  "scenario": "finite synthetic CRI burst, both agents continuously running with 1s flush, gzip, persistent buffering, local HEC; not fleet or steady-state performance",
+  "results": [
+    {
+      "events": 50000,
+      "requests": 49,
+      "compressed_body_bytes": 257799,
+      "delivery_seconds": 1.1344,
+      "events_per_second": 44078,
+      "cpu_seconds": 0.3475,
+      "peak_rss_mib": 13.77,
+      "engine": "kube-hec",
+      "run": 1
+    },
+    {
+      "events": 50000,
+      "requests": 13,
+      "compressed_body_bytes": 248173,
+      "delivery_seconds": 1.2093,
+      "events_per_second": 41346,
+      "cpu_seconds": 1.0422,
+      "peak_rss_mib": 44.14,
+      "engine": "fluent-bit",
+      "run": 1
+    },
+    {
+      "events": 50000,
+      "requests": 13,
+      "compressed_body_bytes": 249154,
+      "delivery_seconds": 1.2051,
+      "events_per_second": 41490,
+      "cpu_seconds": 1.0349,
+      "peak_rss_mib": 44.14,
+      "engine": "fluent-bit",
+      "run": 2
+    },
+    {
+      "events": 50000,
+      "requests": 49,
+      "compressed_body_bytes": 257844,
+      "delivery_seconds": 1.0549,
+      "events_per_second": 47398,
+      "cpu_seconds": 0.3908,
+      "peak_rss_mib": 14.7,
+      "engine": "kube-hec",
+      "run": 2
+    },
+    {
+      "events": 50000,
+      "requests": 49,
+      "compressed_body_bytes": 257836,
+      "delivery_seconds": 1.1284,
+      "events_per_second": 44309,
+      "cpu_seconds": 0.348,
+      "peak_rss_mib": 13.94,
+      "engine": "kube-hec",
+      "run": 3
+    },
+    {
+      "events": 50000,
+      "requests": 13,
+      "compressed_body_bytes": 249200,
+      "delivery_seconds": 1.2147,
+      "events_per_second": 41163,
+      "cpu_seconds": 1.063,
+      "peak_rss_mib": 44.27,
+      "engine": "fluent-bit",
+      "run": 3
+    }
+  ]
+}

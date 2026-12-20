@@ -1,0 +1,36 @@
+[package]
+name = "kube-hec"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A bounded, durable CRI-to-Splunk HEC log forwarder"
+repository = "https://github.com/asancheza/kube-hec"
+
+[features]
+default = ["gzip-zlib-rs"]
+gzip-zlib-rs = ["flate2/zlib-rs"]
+
+[dependencies]
+anyhow = "1"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+clap = { version = "4", features = ["derive", "env"] }
+flate2 = "1"
+fs2 = "0.4"
+glob = "0.3"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+rusqlite = { version = "0.38", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = "0.3"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+

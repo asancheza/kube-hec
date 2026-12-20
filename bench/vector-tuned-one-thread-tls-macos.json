@@ -1,0 +1,166 @@
+{
+  "platform": "darwin",
+  "host_uname": [
+    "Darwin",
+    "${BENCHMARK_HOST}",
+    "25.6.0",
+    "Darwin Kernel Version 25.6.0: Fri Jul 31 19:19:08 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6050",
+    "arm64"
+  ],
+  "engine_versions": {
+    "vector": "vector 0.64.0 (aarch64-apple-darwin 04f8806 2026-12-14 17:49:47.708672185)"
+  },
+  "fluent_bit": null,
+  "vector": "vector 0.64.0 (aarch64-apple-darwin 04f8806 2026-12-14 17:49:47.708672185)",
+  "resource_measurement": {
+    "method": "os.wait4 child rusage (kernel getrusage/wait4)",
+    "cpu": "child user + system seconds including startup and shutdown; excludes receiver",
+    "peak_rss_native_unit": "bytes",
+    "linux_measurement": false
+  },
+  "concurrency": 1,
+  "vector_processing_threads": 1,
+  "tls": true,
+  "metadata_profile": "full",
+  "delivery_order": {
+    "kube_hec": "ordered",
+    "kube_hec_concurrent_flags": [],
+    "indexer_acks": false,
+    "comparison_target": "HEC acceptance, not indexer-acknowledged delivery"
+  },
+  "cri_partials": true,
+  "timestamp_scenario": {
+    "input_precision": "milliseconds",
+    "cri_timestamp": "2026-01-01T00:00:00.123Z",
+    "all_engines_receive_identical_timestamp": true,
+    "comparison": "exact numeric equality; no rounding or tolerance",
+    "limitation": "native Vector HEC encoder truncates sub-millisecond timestamps; this comparison does not demonstrate Vector nanosecond preservation"
+  },
+  "guarantee_differences": {
+    "vector": "disk buffer with block backpressure; documented disk synchronization every 500ms, not per-event FULL; disk sync/checkpoints are not SQLite FULL nor atomic file-offset + outbox transactions; reduce partials are in memory with 30s expiration. Native splunk_hec_logs sink; indexer ACK disabled for HEC acceptance comparison, not indexed delivery. Native timestamps have millisecond precision; every engine receives identical millisecond CRI input. no crash/replay/ACK guarantee tested. gzip uses the recorded --gzip-level. Batch byte accounting differs between engines.",
+    "fluent-bit": "DB.Sync Full and storage.sync full; filesystem chunks, not atomic offset + outbox transactions; gzip default level; Workers sets output workers rather than a strict global in-flight request cap; reference flush used. Optional synthetic P/F profile normalizes retained initial P marker to F; not a test of unterminated partials.",
+    "kube-hec": "SQLite FULL durable outbox; benchmark validates successful delivery only, not power-loss durability or indexer ACK."
+  },
+  "vector_documentation": [
+    "https://vector.dev/docs/reference/configuration/sinks/splunk_hec_logs/",
+    "https://vector.dev/docs/reference/configuration/transforms/reduce/"
+  ],
+  "message_padding_bytes": 256,
+  "profile": "mixed",
+  "rate_events_per_second": 0,
+  "sink_delay_ms": 0,
+  "optimized_batch_events": 4096,
+  "optimized_batch_bytes": 4194304,
+  "vector_batch_bytes": 16777216,
+  "optimized_gzip_level": 6,
+  "optimized_flush_ms": 500,
+  "reference_flush_ms": 500,
+  "binary_sha256": {
+    "vector": "0853ccc04e835043db70e5022c85df8068c638d716b5050708b8c00ac10a0413"
+  },
+  "sample_payload_parity": true,
+  "scenario": "finite synthetic CRI input, continuously running agents, recorded flush intervals, gzip, persistent buffering, local HTTPS HEC; latency is input availability to acceptance; HTTP byte estimates exclude TLS and TCP; not fleet performance",
+  "results": [
+    {
+      "events": 50000,
+      "requests": 13,
+      "http_connections": 1,
+      "compressed_body_bytes": 8201770,
+      "uncompressed_body_bytes": 45939476,
+      "max_uncompressed_request_bytes": 3764430,
+      "http_request_bytes_estimate": 8206658,
+      "delivery_seconds": 2.3553,
+      "events_per_second": 21229,
+      "input_seconds": 0.0,
+      "drain_seconds": 2.3545,
+      "latency_p50_seconds": 1.2381,
+      "latency_p95_seconds": 1.8521,
+      "latency_p99_seconds": 2.3545,
+      "cpu_seconds": 1.8945,
+      "peak_rss_mib": 139.12,
+      "engine": "vector",
+      "run": 1,
+      "command": [
+        "/opt/homebrew/bin/vector",
+        "--config",
+        "${PROJECT_ROOT}/bench/.kube-hec-bench-mbvixxs9/vector.json",
+        "--quiet",
+        "--threads",
+        "1"
+      ],
+      "config": "{\n  \"data_dir\": \"${PROJECT_ROOT}/bench/.kube-hec-bench-mbvixxs9/vector-state\",\n  \"sources\": {\n    \"logs\": {\n      \"type\": \"file\",\n      \"include\": [\n        \"${PROJECT_ROOT}/bench/.kube-hec-bench-mbvixxs9/app.log\"\n      ],\n      \"read_from\": \"beginning\",\n      \"max_line_bytes\": 1048576,\n      \"glob_minimum_cooldown_ms\": 200,\n      \"fingerprint\": {\n        \"strategy\": \"device_and_inode\"\n      }\n    }\n  },\n  \"transforms\": {\n    \"cri\": {\n      \"type\": \"remap\",\n      \"inputs\": [\n        \"logs\"\n      ],\n      \"source\": \"\\ncri = parse_regex!(string!(.message), r'^(?P<time>\\\\S+) (?P<stream>stdout|stderr) (?P<tag>[PFE]) (?P<message>.*)$')\\n. = {\\\"message\\\": cri.message, \\\"timestamp\\\": parse_timestamp!(cri.time, \\\"%+\\\"),\\n     \\\"stream\\\": cri.stream, \\\"tag\\\": cri.tag, \\\"file_path\\\": .file}\\n\",\n      \"drop_on_error\": true\n    },\n    \"partials\": {\n      \"type\": \"reduce\",\n      \"inputs\": [\n        \"cri\"\n      ],\n      \"group_by\": [\n        \"file_path\",\n        \"stream\"\n      ],\n      \"ends_when\": \".tag != \\\"P\\\"\",\n      \"expire_after_ms\": 30000,\n      \"merge_strategies\": {\n        \"message\": \"concat_raw\",\n        \"timestamp\": \"discard\",\n        \"tag\": \"retain\"\n      }\n    },\n    \"sidecar\": {\n      \"type\": \"remap\",\n      \"inputs\": [\n        \"partials\"\n      ],\n      \"source\": \"\\ntext = string!(.message)\\nif !match(text, r'\\\\S') { abort }\\ncandidates = parse_regex_all!(text, r'(?P<card>[2-6]\\\\d[\\\\d -]+)')\\nfor_each(candidates) -> |_index, candidate| {\\n    digits = replace(string!(candidate.card), r'[ -]', \\\"\\\")\\n    count = length(digits)\\n    if count >= 13 && count <= 19 {\\n        sum = 0\\n        for_each(split(digits, \\\"\\\")) -> |index, part| {\\n            if part != \\\"\\\" {\\n                digit = to_int!(part)\\n                if mod(count - index, 2) == 1 {\\n                    digit = digit * 2\\n                    if digit > 9 { digit = digit - 9 }\\n                }\\n                sum = sum + digit\\n            }\\n        }\\n        if mod(sum, 10) == 0 {\\n            text = replace(text, string!(candidate.card), \\\"<POSSIBLE_CREDIT_CARD_NUMBER>\\\")\\n        }\\n    }\\n}\\n.message = text\\n.host = \\\"benchmark\\\"\\n.sourcetype_suffix = \\\"\\\"\\nif contains(text, \\\"response_flags\\\") {\\n    .sourcetype_suffix = \\\"-access-log\\\"\\n}\\n.pod_name = \\\"benchmark\\\"\\n.node_ip = \\\"benchmark\\\"\\n.cloud_type = \\\"benchmark\\\"\\n.container_id = \\\"benchmark\\\"\\n.deployment_version = \\\"benchmark\\\"\\n.ethos_cluster = \\\"benchmark\\\"\\n.pod_uid = \\\"benchmark\\\"\\n.pod_ip = \\\"benchmark\\\"\\n.namespace = \\\"benchmark\\\"\\n.node_name = \\\"benchmark\\\"\\n.region = \\\"benchmark\\\"\\n.service_git_sha = \\\"benchmark\\\"\",\n      \"drop_on_error\": true,\n      \"drop_on_abort\": true\n    }\n  },\n  \"sinks\": {\n    \"hec\": {\n      \"type\": \"splunk_hec_logs\",\n      \"inputs\": [\n        \"sidecar\"\n      ],\n      \"endpoint\": \"https://127.0.0.1:59790\",\n      \"default_token\": \"local-test-only\",\n      \"endpoint_target\": \"event\",\n      \"encoding\": {\n        \"codec\": \"text\"\n      },\n      \"host_key\": \"host\",\n      \"index\": \"test\",\n      \"source\": \"benchmark\",\n      \"sourcetype\": \"pod{{ sourcetype_suffix }}\",\n      \"timestamp_key\": \"timestamp\",\n      \"indexed_fields\": [\n        \"stream\",\n        \"tag\",\n        \"file_path\",\n        \"pod_name\",\n        \"node_ip\",\n        \"cloud_type\",\n        \"container_id\",\n        \"deployment_version\",\n        \"ethos_cluster\",\n        \"pod_uid\",\n        \"pod_ip\",\n        \"namespace\",\n        \"node_name\",\n        \"region\",\n        \"service_git_sha\"\n      ],\n      \"request\": {\n        \"concurrency\": 1\n      },\n      \"compression\": {\n        \"algorithm\": \"gzip\",\n        \"level\": 6\n      },\n      \"batch\": {\n        \"max_events\": 4096,\n        \"max_bytes\": 16777216,\n        \"timeout_secs\": 0.5\n      },\n      \"buffer\": {\n        \"type\": \"disk\",\n        \"max_size\": 268435488,\n        \"when_full\": \"block\"\n      },\n      \"acknowledgements\": {\n        \"enabled\": false,\n        \"indexer_acknowledgements_enabled\": false\n      },\n      \"healthcheck\": {\n        \"enabled\": false\n      },\n      \"tls\": {\n        \"ca_file\": \"${TLS_DIR}/certificate.pem\",\n        \"verify_certificate\": true,\n        \"verify_hostname\": true\n      }\n    }\n  }\n}",
+      "config_sha256": "162099f43f7e427abe629d52f60bea56e85606289be781f0117bbedd672bd0e9"
+    },
+    {
+      "events": 50000,
+      "requests": 13,
+      "http_connections": 1,
+      "compressed_body_bytes": 8201170,
+      "uncompressed_body_bytes": 45939476,
+      "max_uncompressed_request_bytes": 3764430,
+      "http_request_bytes_estimate": 8206058,
+      "delivery_seconds": 2.3521,
+      "events_per_second": 21257,
+      "input_seconds": 0.0,
+      "drain_seconds": 2.3513,
+      "latency_p50_seconds": 1.2359,
+      "latency_p95_seconds": 1.8494,
+      "latency_p99_seconds": 2.3513,
+      "cpu_seconds": 1.901,
+      "peak_rss_mib": 138.0,
+      "engine": "vector",
+      "run": 2,
+      "command": [
+        "/opt/homebrew/bin/vector",
+        "--config",
+        "${PROJECT_ROOT}/bench/.kube-hec-bench-4tp0qnke/vector.json",
+        "--quiet",
+        "--threads",
+        "1"
+      ],
+      "config": "{\n  \"data_dir\": \"${PROJECT_ROOT}/bench/.kube-hec-bench-4tp0qnke/vector-state\",\n  \"sources\": {\n    \"logs\": {\n      \"type\": \"file\",\n      \"include\": [\n        \"${PROJECT_ROOT}/bench/.kube-hec-bench-4tp0qnke/app.log\"\n      ],\n      \"read_from\": \"beginning\",\n      \"max_line_bytes\": 1048576,\n      \"glob_minimum_cooldown_ms\": 200,\n      \"fingerprint\": {\n        \"strategy\": \"device_and_inode\"\n      }\n    }\n  },\n  \"transforms\": {\n    \"cri\": {\n      \"type\": \"remap\",\n      \"inputs\": [\n        \"logs\"\n      ],\n      \"source\": \"\\ncri = parse_regex!(string!(.message), r'^(?P<time>\\\\S+) (?P<stream>stdout|stderr) (?P<tag>[PFE]) (?P<message>.*)$')\\n. = {\\\"message\\\": cri.message, \\\"timestamp\\\": parse_timestamp!(cri.time, \\\"%+\\\"),\\n     \\\"stream\\\": cri.stream, \\\"tag\\\": cri.tag, \\\"file_path\\\": .file}\\n\",\n      \"drop_on_error\": true\n    },\n    \"partials\": {\n      \"type\": \"reduce\",\n      \"inputs\": [\n        \"cri\"\n      ],\n      \"group_by\": [\n        \"file_path\",\n        \"stream\"\n      ],\n      \"ends_when\": \".tag != \\\"P\\\"\",\n      \"expire_after_ms\": 30000,\n      \"merge_strategies\": {\n        \"message\": \"concat_raw\",\n        \"timestamp\": \"discard\",\n        \"tag\": \"retain\"\n      }\n    },\n    \"sidecar\": {\n      \"type\": \"remap\",\n      \"inputs\": [\n        \"partials\"\n      ],\n      \"source\": \"\\ntext = string!(.message)\\nif !match(text, r'\\\\S') { abort }\\ncandidates = parse_regex_all!(text, r'(?P<card>[2-6]\\\\d[\\\\d -]+)')\\nfor_each(candidates) -> |_index, candidate| {\\n    digits = replace(string!(candidate.card), r'[ -]', \\\"\\\")\\n    count = length(digits)\\n    if count >= 13 && count <= 19 {\\n        sum = 0\\n        for_each(split(digits, \\\"\\\")) -> |index, part| {\\n            if part != \\\"\\\" {\\n                digit = to_int!(part)\\n                if mod(count - index, 2) == 1 {\\n                    digit = digit * 2\\n                    if digit > 9 { digit = digit - 9 }\\n                }\\n                sum = sum + digit\\n            }\\n        }\\n        if mod(sum, 10) == 0 {\\n            text = replace(text, string!(candidate.card), \\\"<POSSIBLE_CREDIT_CARD_NUMBER>\\\")\\n        }\\n    }\\n}\\n.message = text\\n.host = \\\"benchmark\\\"\\n.sourcetype_suffix = \\\"\\\"\\nif contains(text, \\\"response_flags\\\") {\\n    .sourcetype_suffix = \\\"-access-log\\\"\\n}\\n.pod_name = \\\"benchmark\\\"\\n.node_ip = \\\"benchmark\\\"\\n.cloud_type = \\\"benchmark\\\"\\n.container_id = \\\"benchmark\\\"\\n.deployment_version = \\\"benchmark\\\"\\n.ethos_cluster = \\\"benchmark\\\"\\n.pod_uid = \\\"benchmark\\\"\\n.pod_ip = \\\"benchmark\\\"\\n.namespace = \\\"benchmark\\\"\\n.node_name = \\\"benchmark\\\"\\n.region = \\\"benchmark\\\"\\n.service_git_sha = \\\"benchmark\\\"\",\n      \"drop_on_error\": true,\n      \"drop_on_abort\": true\n    }\n  },\n  \"sinks\": {\n    \"hec\": {\n      \"type\": \"splunk_hec_logs\",\n      \"inputs\": [\n        \"sidecar\"\n      ],\n      \"endpoint\": \"https://127.0.0.1:59792\",\n      \"default_token\": \"local-test-only\",\n      \"endpoint_target\": \"event\",\n      \"encoding\": {\n        \"codec\": \"text\"\n      },\n      \"host_key\": \"host\",\n      \"index\": \"test\",\n      \"source\": \"benchmark\",\n      \"sourcetype\": \"pod{{ sourcetype_suffix }}\",\n      \"timestamp_key\": \"timestamp\",\n      \"indexed_fields\": [\n        \"stream\",\n        \"tag\",\n        \"file_path\",\n        \"pod_name\",\n        \"node_ip\",\n        \"cloud_type\",\n        \"container_id\",\n        \"deployment_version\",\n        \"ethos_cluster\",\n        \"pod_uid\",\n        \"pod_ip\",\n        \"namespace\",\n        \"node_name\",\n        \"region\",\n        \"service_git_sha\"\n      ],\n      \"request\": {\n        \"concurrency\": 1\n      },\n      \"compression\": {\n        \"algorithm\": \"gzip\",\n        \"level\": 6\n      },\n      \"batch\": {\n        \"max_events\": 4096,\n        \"max_bytes\": 16777216,\n        \"timeout_secs\": 0.5\n      },\n      \"buffer\": {\n        \"type\": \"disk\",\n        \"max_size\": 268435488,\n        \"when_full\": \"block\"\n      },\n      \"acknowledgements\": {\n        \"enabled\": false,\n        \"indexer_acknowledgements_enabled\": false\n      },\n      \"healthcheck\": {\n        \"enabled\": false\n      },\n      \"tls\": {\n        \"ca_file\": \"${TLS_DIR}/certificate.pem\",\n        \"verify_certificate\": true,\n        \"verify_hostname\": true\n      }\n    }\n  }\n}",
+      "config_sha256": "c46c6adb1bd5457c04c1e2e0922be171e04c0a1ee982405fc42a3d30b86e05bf"
+    },
+    {
+      "events": 50000,
+      "requests": 13,
+      "http_connections": 1,
+      "compressed_body_bytes": 8201278,
+      "uncompressed_body_bytes": 45939476,
+      "max_uncompressed_request_bytes": 3764430,
+      "http_request_bytes_estimate": 8206166,
+      "delivery_seconds": 2.3585,
+      "events_per_second": 21200,
+      "input_seconds": 0.0,
+      "drain_seconds": 2.3577,
+      "latency_p50_seconds": 1.2466,
+      "latency_p95_seconds": 1.8597,
+      "latency_p99_seconds": 2.3577,
+      "cpu_seconds": 1.9088,
+      "peak_rss_mib": 138.27,
+      "engine": "vector",
+      "run": 3,
+      "command": [
+        "/opt/homebrew/bin/vector",
+        "--config",
+        "${PROJECT_ROOT}/bench/.kube-hec-bench-_57hg5xd/vector.json",
+        "--quiet",
+        "--threads",
+        "1"
+      ],
+      "config": "{\n  \"data_dir\": \"${PROJECT_ROOT}/bench/.kube-hec-bench-_57hg5xd/vector-state\",\n  \"sources\": {\n    \"logs\": {\n      \"type\": \"file\",\n      \"include\": [\n        \"${PROJECT_ROOT}/bench/.kube-hec-bench-_57hg5xd/app.log\"\n      ],\n      \"read_from\": \"beginning\",\n      \"max_line_bytes\": 1048576,\n      \"glob_minimum_cooldown_ms\": 200,\n      \"fingerprint\": {\n        \"strategy\": \"device_and_inode\"\n      }\n    }\n  },\n  \"transforms\": {\n    \"cri\": {\n      \"type\": \"remap\",\n      \"inputs\": [\n        \"logs\"\n      ],\n      \"source\": \"\\ncri = parse_regex!(string!(.message), r'^(?P<time>\\\\S+) (?P<stream>stdout|stderr) (?P<tag>[PFE]) (?P<message>.*)$')\\n. = {\\\"message\\\": cri.message, \\\"timestamp\\\": parse_timestamp!(cri.time, \\\"%+\\\"),\\n     \\\"stream\\\": cri.stream, \\\"tag\\\": cri.tag, \\\"file_path\\\": .file}\\n\",\n      \"drop_on_error\": true\n    },\n    \"partials\": {\n      \"type\": \"reduce\",\n      \"inputs\": [\n        \"cri\"\n      ],\n      \"group_by\": [\n        \"file_path\",\n        \"stream\"\n      ],\n      \"ends_when\": \".tag != \\\"P\\\"\",\n      \"expire_after_ms\": 30000,\n      \"merge_strategies\": {\n        \"message\": \"concat_raw\",\n        \"timestamp\": \"discard\",\n        \"tag\": \"retain\"\n      }\n    },\n    \"sidecar\": {\n      \"type\": \"remap\",\n      \"inputs\": [\n        \"partials\"\n      ],\n      \"source\": \"\\ntext = string!(.message)\\nif !match(text, r'\\\\S') { abort }\\ncandidates = parse_regex_all!(text, r'(?P<card>[2-6]\\\\d[\\\\d -]+)')\\nfor_each(candidates) -> |_index, candidate| {\\n    digits = replace(string!(candidate.card), r'[ -]', \\\"\\\")\\n    count = length(digits)\\n    if count >= 13 && count <= 19 {\\n        sum = 0\\n        for_each(split(digits, \\\"\\\")) -> |index, part| {\\n            if part != \\\"\\\" {\\n                digit = to_int!(part)\\n                if mod(count - index, 2) == 1 {\\n                    digit = digit * 2\\n                    if digit > 9 { digit = digit - 9 }\\n                }\\n                sum = sum + digit\\n            }\\n        }\\n        if mod(sum, 10) == 0 {\\n            text = replace(text, string!(candidate.card), \\\"<POSSIBLE_CREDIT_CARD_NUMBER>\\\")\\n        }\\n    }\\n}\\n.message = text\\n.host = \\\"benchmark\\\"\\n.sourcetype_suffix = \\\"\\\"\\nif contains(text, \\\"response_flags\\\") {\\n    .sourcetype_suffix = \\\"-access-log\\\"\\n}\\n.pod_name = \\\"benchmark\\\"\\n.node_ip = \\\"benchmark\\\"\\n.cloud_type = \\\"benchmark\\\"\\n.container_id = \\\"benchmark\\\"\\n.deployment_version = \\\"benchmark\\\"\\n.ethos_cluster = \\\"benchmark\\\"\\n.pod_uid = \\\"benchmark\\\"\\n.pod_ip = \\\"benchmark\\\"\\n.namespace = \\\"benchmark\\\"\\n.node_name = \\\"benchmark\\\"\\n.region = \\\"benchmark\\\"\\n.service_git_sha = \\\"benchmark\\\"\",\n      \"drop_on_error\": true,\n      \"drop_on_abort\": true\n    }\n  },\n  \"sinks\": {\n    \"hec\": {\n      \"type\": \"splunk_hec_logs\",\n      \"inputs\": [\n        \"sidecar\"\n      ],\n      \"endpoint\": \"https://127.0.0.1:59794\",\n      \"default_token\": \"local-test-only\",\n      \"endpoint_target\": \"event\",\n      \"encoding\": {\n        \"codec\": \"text\"\n      },\n      \"host_key\": \"host\",\n      \"index\": \"test\",\n      \"source\": \"benchmark\",\n      \"sourcetype\": \"pod{{ sourcetype_suffix }}\",\n      \"timestamp_key\": \"timestamp\",\n      \"indexed_fields\": [\n        \"stream\",\n        \"tag\",\n        \"file_path\",\n        \"pod_name\",\n        \"node_ip\",\n        \"cloud_type\",\n        \"container_id\",\n        \"deployment_version\",\n        \"ethos_cluster\",\n        \"pod_uid\",\n        \"pod_ip\",\n        \"namespace\",\n        \"node_name\",\n        \"region\",\n        \"service_git_sha\"\n      ],\n      \"request\": {\n        \"concurrency\": 1\n      },\n      \"compression\": {\n        \"algorithm\": \"gzip\",\n        \"level\": 6\n      },\n      \"batch\": {\n        \"max_events\": 4096,\n        \"max_bytes\": 16777216,\n        \"timeout_secs\": 0.5\n      },\n      \"buffer\": {\n        \"type\": \"disk\",\n        \"max_size\": 268435488,\n        \"when_full\": \"block\"\n      },\n      \"acknowledgements\": {\n        \"enabled\": false,\n        \"indexer_acknowledgements_enabled\": false\n      },\n      \"healthcheck\": {\n        \"enabled\": false\n      },\n      \"tls\": {\n        \"ca_file\": \"${TLS_DIR}/certificate.pem\",\n        \"verify_certificate\": true,\n        \"verify_hostname\": true\n      }\n    }\n  }\n}",
+      "config_sha256": "b00197342e24e34a06fc972a74d7efe7bdb0fba77bec9f75db562cd20718db1d"
+    }
+  ],
+  "publication_redactions": {
+    "placeholders": [
+      "PROJECT_ROOT",
+      "BASELINE_DIR",
+      "TLS_DIR",
+      "HOME",
+      "BENCHMARK_HOST"
+    ],
+    "measurements": "Unchanged; only identifying local strings were normalized.",
+    "configuration_hashes": "Describe original run configurations, before string normalization."
+  }
+}

@@ -1,0 +1,5 @@
+target
+.git
+.state
+*.db*
+
